@@ -697,6 +697,19 @@ $('#btnCsv').onclick=()=>{
   const text='﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n');
   saveFile('marks-'+(S.setup.trade||'batch')+'-'+(S.setup.batch||'')+'.csv',text,'text/csv;charset=utf-8');
 };
+
+/* ---------- show up to 24 students without a scroll bar ---------- */
+function fitScroll(el,n){
+  const t=el.querySelector('table');if(!t)return;
+  if(t.rows.length<=n+1){el.style.maxHeight='none';return;}
+  let h=0;for(let i=0;i<=n;i++)h+=t.rows[i].offsetHeight;
+  el.style.maxHeight=h>60?(h+2)+'px':'none';
+}
+['#marksWrap','#summaryWrap'].forEach(id=>{
+  const el=$(id);
+  new MutationObserver(()=>fitScroll(el,24)).observe(el,{childList:true});
+  window.addEventListener('resize',()=>fitScroll(el,24));
+});
 /* ---------- backup ---------- */
 $('#btnExport').onclick=()=>saveFile('annexure-backup-'+(S.setup.trade||'batch')+'-'+(S.setup.batch||'')+'.json',JSON.stringify(S),'application/json');
 $('#btnImport').onclick=()=>$('#fileImport').click();
