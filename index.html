@@ -237,7 +237,7 @@ button.b.danger:disabled{opacity:.45;cursor:not-allowed}
 
   <details><summary>Marks നൽകുന്ന വിധം</summary><div class="gb"><ul>
    <li><b>Final mark per LO</b>: 100-ൽ ഉള്ള mark നേരിട്ട് നൽകുക (ഏറ്റവും എളുപ്പം).</li>
-   <li><b>TP / TT / Attendance</b>: Practical, Theory, Attendance % നൽകിയാൽ mark ആപ്പ് കണക്കാക്കും. Practical 40-ൽ ആണെങ്കിൽ <b>Practical out of</b> 40 എന്ന് കൊടുക്കുക.</li>
+   <li><b>TP / TT / Attendance</b>: Practical, Theory, Attendance % നൽകിയാൽ mark ആപ്പ് കണക്കാക്കും (Excel-ലെ പോലെ Practical-ന് 2.5 മടങ്ങ് പ്രാധാന്യം). Practical 40-ൽ ആണെങ്കിൽ <b>Practical out of</b> 40 എന്ന് കൊടുക്കുക.</li>
    <li><b>ATC</b> mark ആപ്പ് സ്വയം നൽകും. മാറ്റണമെങ്കിൽ ആ കോളത്തിൽ വേറെ സംഖ്യ ടൈപ്പ് ചെയ്യുക.</li>
    <li>എല്ലാവരുടെയും marks ഒരുമിച്ച് കൂട്ടാനോ കുറയ്ക്കാനോ <b>Adjust final marks (%)</b> ഉപയോഗിക്കുക. എന്നിട്ട് <code>Apply to all LOs</code> അമർത്തുക.</li></ul></div></details>
 
@@ -287,12 +287,12 @@ const Core=(function(){
     return part;
   }
   // TP/TT/AT -> final mark. TP is out of tpMax (default 100), TT out of ttMax (default 100), AT = attendance %.
-  // Both are scaled to 100 before averaging (tpMax 40 gives TP x 2.5, as in the old Excel tool).
+  // As in the Excel tool: practical (scaled to 100) is multiplied by 2.5, then averaged with theory (scaled to 100). TOT can reach 175.
   function calcMark(e,rank,o){
     o=o||{}; const tpMax=+o.tpMax>0?+o.tpMax:100, ttMax=+o.ttMax>0?+o.ttMax:100;
     const hasOv=isNum(e.atcOv), auto=isNum(e.at)?lookup(ATC,+e.at):null;
     if(!(isNum(e.tp)&&isNum(e.tt)&&(isNum(e.at)||hasOv))) return {mark:null,tot:null,rank:null,atc:hasOv?Math.max(0,Math.min(10,Math.round(+e.atcOv))):auto,atcAuto:auto,manual:hasOv,issue:null};
-    const tot=Math.round((+e.tp*100/tpMax+ +e.tt*100/ttMax)/2);
+    const tot=Math.round((+e.tp*100/tpMax*2.5+ +e.tt*100/ttMax)/2);
     const rk=lookup(rank||RANK,tot), atc=hasOv?Math.max(0,Math.min(10,Math.round(+e.atcOv))):auto;
     let issue=null;
     if(rk===null) issue='TOT '+tot+' is below the lowest rank band';
@@ -473,7 +473,7 @@ function renderMarks(){
   }else{
     const i=S.lo,o=loOpts(i);
     $('#tpMax').value=o.tpMax;$('#ttMax').value=o.ttMax;$('#adj').value=loAdj(i);const ad=loAdj(i)!==0;
-    $('#markHint').innerHTML='Enter <b>TP</b> (practical marks), <b>TT</b> (theory marks) and <b>AT</b> (attendance %) for the chosen LO, exactly as scored. Set the maximum for practical and theory above (default 100 and 100); both are scaled to 100 and averaged to get TOT. The rank table then gives the band mark and the attendance band is deducted, as in your Excel tool. <b>Adjust final marks</b> raises or lowers the final mark of every student for this LO by that percentage (typed marks are untouched; 0 restores the originals). The <b>ATC</b> column is automatic (from AT %) but you can type a number (0–10) to override it; your value is kept (shown highlighted) until you clear the box. Paste three columns from Excel into the first TP cell.';
+    $('#markHint').innerHTML='Enter <b>TP</b> (practical marks), <b>TT</b> (theory marks) and <b>AT</b> (attendance %) for the chosen LO, exactly as scored. Set the maximum for practical and theory above (default 100 and 100); both are scaled to 100, the practical is multiplied by 2.5 and then averaged with the theory to get TOT (up to 175), exactly as in your Excel tool. The rank table then gives the band mark and the attendance band is deducted, as in your Excel tool. <b>Adjust final marks</b> raises or lowers the final mark of every student for this LO by that percentage (typed marks are untouched; 0 restores the originals). The <b>ATC</b> column is automatic (from AT %) but you can type a number (0–10) to override it; your value is kept (shown highlighted) until you clear the box. Paste three columns from Excel into the first TP cell.';
     $('#marksWrap').innerHTML='<table class="t mk"><tr><th class="n">#</th><th>Student</th><th class="n">TP /'+o.tpMax+'</th><th class="n">TT /'+o.ttMax+'</th><th class="n">AT %</th><th class="n">TOT</th><th class="n">Rank mark</th><th class="n" title="Worked out from AT %. Type a number (0-10) to override; clear the box to go back to automatic.">ATC ✎</th>'+(ad?'<th class="n">Calc mark</th>':'')+'<th class="n">Final mark'+(ad?' ('+(loAdj(i)>0?'+':'')+loAdj(i)+'%)':'')+'</th></tr>'+
       S.students.map((s,r)=>{const e=mk(s.id,i);return `<tr data-sid="${s.id}"><td class="n">${r+1}</td><td style="white-space:nowrap">${esc(s.name)}</td>`+
         ['tp','tt','at'].map((f,c)=>`<td class="n"><input inputmode="decimal" data-g="${f}" data-r="${r}" data-c="${c}" value="${esc(e[f]??'')}"></td>`).join('')+
