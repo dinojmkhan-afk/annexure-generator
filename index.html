@@ -137,7 +137,7 @@ button.b.danger:disabled{opacity:.45;cursor:not-allowed}
     <label class="f" style="margin-bottom:8px">Paste learning outcomes from Excel (one per row; either just the name, or LO number then name in two columns)
       <textarea id="pasteLo" style="min-height:70px" placeholder="1&#9;Install and setup operating system and related software in a computer following safety precautions.&#10;2&#9;Create, format and edit document using word processing application software."></textarea></label>
     <div class="row" style="margin-bottom:12px"><button class="b p" id="loReplace">Replace LO list with pasted</button><button class="b" id="loAppend">Add pasted to list</button><span class="hint" style="margin:0">Marks already entered are cleared when the list is replaced.</span></div>
-    <div class="scroll" style="max-height:340px"><table class="t" id="loTable"></table></div>
+    <div class="scroll" id="loWrap" style="max-height:340px"><table class="t" id="loTable"></table></div>
     <div class="row" style="margin-top:10px"><button class="b" id="addLo">+ Add LO</button><button class="b d" id="delLo">Remove last LO</button><button class="b d" id="delAllLo">Delete all LOs…</button></div>
   </div>
 </section>
@@ -158,7 +158,7 @@ button.b.danger:disabled{opacity:.45;cursor:not-allowed}
   </div>
   <div class="card">
     <h2>Student list</h2>
-    <div class="scroll"><table class="t" id="stuTable"></table></div>
+    <div class="scroll" id="stuWrap"><table class="t" id="stuTable"></table></div>
     <div class="row" style="margin-top:10px"><button class="b" id="stuAdd">+ Add student</button></div>
   </div>
 </section>
@@ -705,10 +705,10 @@ function fitScroll(el,n){
   let h=0;for(let i=0;i<=n;i++)h+=t.rows[i].offsetHeight;
   el.style.maxHeight=h>60?(h+2)+'px':'none';
 }
-['#marksWrap','#summaryWrap'].forEach(id=>{
+[['#marksWrap',24],['#summaryWrap',24],['#stuWrap',24],['#loWrap',15]].forEach(([id,n])=>{
   const el=$(id);
-  new MutationObserver(()=>fitScroll(el,24)).observe(el,{childList:true});
-  window.addEventListener('resize',()=>fitScroll(el,24));
+  new MutationObserver(()=>fitScroll(el,n)).observe(el,{childList:true,subtree:true});
+  window.addEventListener('resize',()=>fitScroll(el,n));
 });
 /* ---------- backup ---------- */
 $('#btnExport').onclick=()=>saveFile('annexure-backup-'+(S.setup.trade||'batch')+'-'+(S.setup.batch||'')+'.json',JSON.stringify(S),'application/json');
