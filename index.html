@@ -213,6 +213,7 @@ button.b.danger:disabled{opacity:.45;cursor:not-allowed}
     </div>
     <div class="row" style="margin-top:12px">
       <label><input type="checkbox" id="skipEmpty" checked> Skip LOs that have no marks entered</label>
+      <label><input type="checkbox" id="skipStu" checked> Skip students that have no marks (Annexure 3)</label>
       <span style="flex:1"></span>
       <button class="b" id="btnPrint">Print / Save as PDF</button>
       <button class="b p" id="btnDl">Download print-ready file</button>
@@ -630,7 +631,8 @@ function plan(){
   }
   if(what!=='a2'){
     const sel=$('#pStu').value;
-    const sts=sel==='all'?S.students:S.students.filter(s=>s.id===sel);
+    const stHasMarks=st=>S.los.some((_,i)=>{const m=result(st,i).mark;return m!==null&&m!==0;});
+    const sts=sel==='all'?S.students.filter(st=>!$('#skipStu').checked||stHasMarks(st)):S.students.filter(s=>s.id===sel);
     const pages=Math.max(1,Math.ceil(S.los.length/Math.max(1,+S.setup.colsPer||14)));
     sts.forEach(st=>{for(let p=0;p<pages;p++)out.a3.push(()=>a3Page(st,p));});
   }
@@ -666,7 +668,7 @@ function renderChecks(){
   if(empty.length&&empty.length<S.los.length)msgs.push(['',`No marks yet for ${empty.join(', ')} – skipped in Annexure 2 (untick “Skip” to print them blank).`]);
   $('#checks').innerHTML=msgs.length?'<ul class="issues" style="margin:0;padding-left:18px">'+msgs.map(([c,t])=>`<li><span class="tag ${c}">${c==='bad'?'fix':c==='warn'?'note':'info'}</span> ${esc(t)}</li>`).join('')+'</ul>':'<span class="tag ok">All entered marks convert cleanly.</span>';
 }
-['#what','#pLo','#pStu','#skipEmpty'].forEach(s=>$(s).addEventListener('change',renderPrint));
+['#what','#pLo','#pStu','#skipEmpty','#skipStu'].forEach(s=>$(s).addEventListener('change',renderPrint));
 $('#colsPer').addEventListener('change',e=>{S.setup.colsPer=clamp(+e.target.value||14,1,20);save();renderPrint();});
 $('#rowsPer').addEventListener('change',e=>{S.setup.rowsPer=clamp(+e.target.value||24,10,40);save();renderPrint();});
 $('#passMark').addEventListener('change',e=>{S.setup.pass=clamp(+e.target.value||60,0,100);save();renderPrint();});
