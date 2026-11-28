@@ -179,7 +179,7 @@ button.b.danger:disabled{opacity:.45;cursor:not-allowed}
       <span id="maxWrap" class="row" style="display:none;align-items:flex-end;flex:1 1 100%">
         <label class="f" style="width:110px">Practical out of<input type="number" id="tpMax" min="1" step="any"></label>
         <label class="f" style="width:110px">Theory out of<input type="number" id="ttMax" min="1" step="any"></label>
-        <label class="f" style="width:150px;margin-left:auto">Adjust final marks (%)
+        <label class="f" style="width:150px;margin-left:auto">Raise marks toward 100 (%)
           <span class="row" style="gap:3px;flex-wrap:nowrap;margin-top:3px"><button class="b" id="adjDn" style="padding:6px 10px">−</button><input type="number" id="adj" step="1" min="-90" max="100" style="width:70px;margin:0;text-align:center"><button class="b" id="adjUp" style="padding:6px 10px">+</button></span></label>
         <button class="b" id="maxAll" title="Use these three values for every LO">Apply to all LOs</button>
       </span>
@@ -239,7 +239,7 @@ button.b.danger:disabled{opacity:.45;cursor:not-allowed}
    <li><b>Final mark per LO</b>: 100-ൽ ഉള്ള mark നേരിട്ട് നൽകുക (ഏറ്റവും എളുപ്പം).</li>
    <li><b>TP / TT / Attendance</b>: Practical, Theory, Attendance % നൽകിയാൽ mark ആപ്പ് കണക്കാക്കും (Excel-ലെ പോലെ Practical-ന് 2.5 മടങ്ങ് പ്രാധാന്യം). Practical 40-ൽ ആണെങ്കിൽ <b>Practical out of</b> 40 എന്ന് കൊടുക്കുക.</li>
    <li><b>ATC</b> mark ആപ്പ് സ്വയം നൽകും. മാറ്റണമെങ്കിൽ ആ കോളത്തിൽ വേറെ സംഖ്യ ടൈപ്പ് ചെയ്യുക.</li>
-   <li>എല്ലാവരുടെയും marks ഒരുമിച്ച് കൂട്ടാനോ കുറയ്ക്കാനോ <b>Adjust final marks (%)</b> ഉപയോഗിക്കുക. എന്നിട്ട് <code>Apply to all LOs</code> അമർത്തുക.</li></ul></div></details>
+   <li>എല്ലാവരുടെയും marks ഒരുമിച്ച് കൂട്ടാനോ കുറയ്ക്കാനോ <b>Raise marks toward 100 (%)</b> ഉപയോഗിക്കുക. എന്നിട്ട് <code>Apply to all LOs</code> അമർത്തുക.</li></ul></div></details>
 
   <details><summary>Print ചെയ്യുമ്പോൾ</summary><div class="gb"><ul>
    <li><b>Annexure 2</b>: ഓരോ LO-ക്കും ഒരു page. <b>Annexure 3</b>: ഓരോ trainee-ക്കും ഒരു page (14 LO വരെ; കൂടുതലുണ്ടെങ്കിൽ രണ്ടാം page LO 15 മുതൽ).</li>
@@ -327,7 +327,10 @@ const Core=(function(){
   // Scale a final mark by pct percent (e.g. +5 -> x1.05), whole marks, kept within 0-100.
   function adjust(mark,pct){
     if(mark===null||mark===undefined||!pct) return mark;
-    return Math.max(0,Math.min(100,Math.round(mark*(100+pct)/100)));
+    // pct > 0: move the mark that percentage of the way toward 100 (low marks gain most, order never changes).
+    // pct < 0: reduce the mark by that percentage of itself.
+    const v=pct>0?mark+(100-mark)*pct/100:mark*(100+pct)/100;
+    return Math.max(0,Math.min(100,Math.round(v)));
   }
   return {RANK,ATC,PARAMS,pmax,isNum,lookup,split,calcMark,annex2,annex3,adjust};
 })();
@@ -473,7 +476,7 @@ function renderMarks(){
   }else{
     const i=S.lo,o=loOpts(i);
     $('#tpMax').value=o.tpMax;$('#ttMax').value=o.ttMax;$('#adj').value=loAdj(i);const ad=loAdj(i)!==0;
-    $('#markHint').innerHTML='Enter <b>TP</b> (practical marks), <b>TT</b> (theory marks) and <b>AT</b> (attendance %) for the chosen LO, exactly as scored. Set the maximum for practical and theory above (default 100 and 100); both are scaled to 100, the practical is multiplied by 2.5 and then averaged with the theory to get TOT (up to 175), exactly as in your Excel tool. The rank table then gives the band mark and the attendance band is deducted, as in your Excel tool. <b>Adjust final marks</b> raises or lowers the final mark of every student for this LO by that percentage (typed marks are untouched; 0 restores the originals). The <b>ATC</b> column is automatic (from AT %) but you can type a number (0–10) to override it; your value is kept (shown highlighted) until you clear the box. Paste three columns from Excel into the first TP cell.';
+    $('#markHint').innerHTML='Enter <b>TP</b> (practical marks), <b>TT</b> (theory marks) and <b>AT</b> (attendance %) for the chosen LO, exactly as scored. Set the maximum for practical and theory above (default 100 and 100); both are scaled to 100, the practical is multiplied by 2.5 and then averaged with the theory to get TOT (up to 175), exactly as in your Excel tool. The rank table then gives the band mark and the attendance band is deducted, as in your Excel tool. <b>Raise marks toward 100</b> moves the final mark of every student for this LO that percentage of the way toward 100, so lower marks gain more and the order of students never changes (a negative value lowers every mark by that percentage; typed marks are untouched; 0 restores the originals). The <b>ATC</b> column is automatic (from AT %) but you can type a number (0–10) to override it; your value is kept (shown highlighted) until you clear the box. Paste three columns from Excel into the first TP cell.';
     $('#marksWrap').innerHTML='<table class="t mk"><tr><th class="n">#</th><th>Student</th><th class="n">TP /'+o.tpMax+'</th><th class="n">TT /'+o.ttMax+'</th><th class="n">AT %</th><th class="n">TOT</th><th class="n">Rank mark</th><th class="n" title="Worked out from AT %. Type a number (0-10) to override; clear the box to go back to automatic.">ATC ✎</th>'+(ad?'<th class="n">Calc mark</th>':'')+'<th class="n">Final mark'+(ad?' ('+(loAdj(i)>0?'+':'')+loAdj(i)+'%)':'')+'</th></tr>'+
       S.students.map((s,r)=>{const e=mk(s.id,i);return `<tr data-sid="${s.id}"><td class="n">${r+1}</td><td style="white-space:nowrap">${esc(s.name)}</td>`+
         ['tp','tt','at'].map((f,c)=>`<td class="n"><input inputmode="decimal" data-g="${f}" data-r="${r}" data-c="${c}" value="${esc(e[f]??'')}"></td>`).join('')+
